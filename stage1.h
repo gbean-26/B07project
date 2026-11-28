@@ -8,7 +8,8 @@
 
 class Board;
 
-// returns every legal move for the piece on square "from" (empty if none)
+// returns every legal move for the piece on square "from" (empty if none),
+// promotion moves come with promotionChoice set (one move each for Q, R, B, N)
 // reusable for later stages
 std::vector<Move> legalMovesFrom(const Board &board, Position from);
 

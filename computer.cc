@@ -31,8 +31,8 @@ int Computer::getLevel() const {
 
 /*
     to impl
-    all levels need a list of legal moves for this colour,
-    Board doesnt have a function for that yet (eg. legalMoves(colour))
+    levels 2 - 4 can start from board.legalMoves(colour),
+    it already includes promotion moves with promotionChoice set
 */
 
 Move Computer::levelOneMove(const Board &board) const {
