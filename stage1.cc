@@ -6,19 +6,9 @@
 #include <vector>
 using namespace std;
 
-// adds move to list if Board says it is legal and it is not already in list
-static void addIfLegal(const Board &board, const Move &move, vector<Move> &moves) {
-    for (const Move &m : moves) {
-        if (m.to.row == move.to.row && m.to.col == move.to.col) {
-            return; // duplicate (eg. square is in both possibleMoves and captureMoves)
-        }
-    }
-    // possibleMoves/captureMoves only follow the piece's movement rules,
-    // isLegal also checks the move doesnt leave own king in check
-    if (board.isLegal(move)) {
-        moves.push_back(move);
-    }
-}
+// Board::legalMoves() already does the full legality check (own king safety,
+// castling, en passant) and gives promotion moves with a promotionChoice
+// (one move each for Q, R, B, N), so stage1 reuses it instead of building moves itself
 
 vector<Move> legalMovesFrom(const Board &board, Position from) {
     vector<Move> moves;
@@ -27,37 +17,26 @@ vector<Move> legalMovesFrom(const Board &board, Position from) {
         return moves;
     }
 
-    for (const Position &to : piece->possibleMoves(board, from)) {
-        addIfLegal(board, Move{from, to, ""}, moves);
+    for (const Move &move : board.legalMoves(piece->getColour())) {
+        if (move.from == from) {
+            moves.push_back(move);
+        }
     }
-    for (const Position &to : piece->captureMoves(board, from)) {
-        addIfLegal(board, Move{from, to, ""}, moves);
-    }
-
-    /*
-        to impl
-        pawn reaching last row needs promotionChoice (eg. "Q"),
-        needs a way to know the piece is a pawn
-    */
-
     return moves;
 }
 
 Move stageOneMove(const Board &board, const string &colour, mt19937 &rng) {
+    // group the legal moves by starting square (row * 8 + col)
+    vector<vector<Move>> movesBySquare(64);
+    for (const Move &move : board.legalMoves(colour)) {
+        movesBySquare[move.from.row * 8 + move.from.col].push_back(move);
+    }
+
     // each entry holds the legal moves of one piece that can move
     vector<vector<Move>> movablePieces;
-
-    for (int row = 0; row < 8; ++row) {
-        for (int col = 0; col < 8; ++col) {
-            Position square{row, col};
-            Pieces *piece = board.getPieceAt(square);
-            if (!piece || piece->getColour() != colour) {
-                continue; // empty square or opponent piece
-            }
-            vector<Move> moves = legalMovesFrom(board, square);
-            if (!moves.empty()) {
-                movablePieces.push_back(moves);
-            }
+    for (vector<Move> &moves : movesBySquare) {
+        if (!moves.empty()) {
+            movablePieces.push_back(moves);
         }
     }
 
@@ -70,7 +49,7 @@ Move stageOneMove(const Board &board, const string &colour, mt19937 &rng) {
     uniform_int_distribution<size_t> pickPiece(0, movablePieces.size() - 1);
     const vector<Move> &moves = movablePieces[pickPiece(rng)];
 
-    // random move for that piece
+    // random move for that piece (a promoting pawn has one move per promotion piece)
     uniform_int_distribution<size_t> pickMove(0, moves.size() - 1);
     return moves[pickMove(rng)];
 }
