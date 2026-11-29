@@ -15,6 +15,18 @@
 Board::Board() = default;
 Board::~Board() = default;
 
+Board::Board(const Board &other): currentTurn{other.currentTurn}, enPassant{other.enPassant} {
+    for (int row = 0; row < 8; ++row){
+        for (int col = 0; col < 8; ++col){
+            Pieces *piece = other.grid[row][col].get();
+            if (!piece) continue;
+            // same symbol gives same type and colour, moved flag keeps castling rights correct
+            grid[row][col] = createPiece(std::string(1, piece->getSymbol()));
+            if (piece->hasMoved()) grid[row][col]->setMoved();
+        }
+    }
+}
+
 std::unique_ptr<Pieces> Board::createPiece(const std::string &symbol){
     unsigned char charSymbol = static_cast<unsigned char>(symbol[0]);
     std::string colour = std::isupper(charSymbol) ? "white" : "black";
