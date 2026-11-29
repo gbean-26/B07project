@@ -6,10 +6,12 @@
 #include "Board.h"
 #include "player.h"
 #include "BoardSetup.h"
+#include "MoveHistory.h"
 
 class GameManagement {
 private:
     Board board;
+    MoveHistory moveHistory;
     double whiteScore = 0;
     double blackScore = 0;
     bool gameRunning = false; // ingame check

@@ -165,6 +165,7 @@ void GameManagement::startGame(int whiteLevel, int blackLevel) {
         setup.startingColour = "white"; // default
     }
     board.initialize(setup);
+    moveHistory.clear();
 
     // reset
     hasCustomSetup = false;
@@ -342,6 +343,14 @@ void GameManagement::run() {
             board.initialize(customSetup);
             board.print();
 
+        } else if (action == "history") {
+            string extra;
+            if (input >> extra) {
+                cout << "Invalid command use: history\n";
+                continue;
+            }
+            moveHistory.print();
+
         } else {
             cout << "Unknown command.\n";
         }
@@ -356,10 +365,33 @@ string GameManagement::readsCommand() {
 }
 
 bool GameManagement::handleMoves(const Move &move) {
-    if (!gameRunning || !board.updateBoard(move)) { // no game or no move
+    if (!gameRunning) {
         return false;
     }
+    // save move
+    // save colour before Board switches turns.
+    string colour = board.whoseTurn();
+    if (!board.updateBoard(move)) {
+        return false;
+    }
+
+    // convert array cord. to chess cord.
+    string from;
+    from += static_cast<char>('a' + move.from.col);
+    from += static_cast<char>('8' - move.from.row);
+    string to;
+    to += static_cast<char>('a' + move.to.col);
+    to += static_cast<char>('8' - move.to.row);
+
+    string description = 
+        (colour == "white" ? "White: " : "Black: ") + from + "-" + to;
+
+    if (!move.promotionChoice.empty()) {
+        description += "=" + move.promotionChoice;
+    }
+    moveHistory.append(description);
     board.print();
+
     string nextPlayer = board.whoseTurn();
 
     if (board.isCheckmate(nextPlayer)) {
