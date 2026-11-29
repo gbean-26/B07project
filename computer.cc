@@ -1,6 +1,8 @@
 #include "computer.h"
 #include "Board.h"
 #include "stage1.h"
+#include "stage2.h"
+#include "stage3.h"
 #include <chrono>
 #include <random>
 #include <string>
@@ -31,8 +33,10 @@ int Computer::getLevel() const {
 
 /*
     to impl
-    levels 2 - 4 can start from board.legalMoves(colour),
-    it already includes promotion moves with promotionChoice set
+    level 4: deeper dfs, eg. dfsBestMove(board, colour, 3, rng) from stage3
+    - each extra level is about 30 times slower, add alpha-beta pruning
+      to dfsScore() before going deeper than 3
+    - a better score than materialScore() also helps (eg. centre control)
 */
 
 Move Computer::levelOneMove(const Board &board) const {
@@ -40,13 +44,11 @@ Move Computer::levelOneMove(const Board &board) const {
 }
 
 Move Computer::levelTwoMove(const Board &board) const {
-    // prefer captures and checks, otherwise random legal move
-    return Move{};
+    return stageTwoMove(board, colour, rng);
 }
 
 Move Computer::levelThreeMove(const Board &board) const {
-    // prefer avoiding capture, then captures and checks, otherwise random
-    return Move{};
+    return stageThreeMove(board, colour, rng);
 }
 
 Move Computer::levelFourMove(const Board &board) const {
