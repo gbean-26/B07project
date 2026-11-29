@@ -70,8 +70,11 @@ bool Board::isLegal(const Move &move) const {
     if (!inBounds(move.from) || !inBounds(move.to)) { return false; }
 
     Pieces* movingPiece = getPieceAt(move.from);
-    // 2. There is a piece on from, and it belongs to currentTurn
-    if (!movingPiece || movingPiece->getColour() != currentTurn) { return false; }
+    // 2. Check that a piece exists and get its colour.
+    if (!movingPiece) {
+        return false;
+    }
+    std::string colour = movingPiece->getColour();
 
     // 3. to is in possibleMoves or captureMoves
     bool foundMove = false;
@@ -93,7 +96,7 @@ bool Board::isLegal(const Move &move) const {
 
     // 4. Promotion
     bool isPawn = movingPiece->getType() == 'P';
-    int lastRow = (currentTurn == "white") ? 0 : 7;
+    int lastRow = (colour == "white") ? 0 : 7;
     bool isPromotion = isPawn && move.to.row == lastRow;
     if (isPromotion) {
         const std::string &choice = move.promotionChoice;
@@ -106,9 +109,9 @@ bool Board::isLegal(const Move &move) const {
 
     // 5. Castling: king moving 2 columns
     if (movingPiece->getType() == 'K' && std::abs(move.to.col - move.from.col) == 2) {
-        std::string enemy = (currentTurn == "white") ? "black" : "white";
+        std::string enemy = (colour == "white") ? "black" : "white";
 
-        if (isInCheck(currentTurn)) return false;
+        if (isInCheck(colour)) return false;
 
         Position passed{move.from.row, (move.from.col + move.to.col) / 2};
         if (isAttacked(passed, enemy)) return false;
@@ -124,7 +127,7 @@ bool Board::isLegal(const Move &move) const {
         enPassantCaptured = std::move(grid[move.from.row][move.to.col]);
     }
 
-    bool safe = !(isInCheck(currentTurn));
+    bool safe = !(isInCheck(colour));
 
     grid[move.from.row][move.from.col] = std::move(grid[move.to.row][move.to.col]);
     grid[move.to.row][move.to.col] = std::move(captured);
@@ -136,9 +139,20 @@ bool Board::isLegal(const Move &move) const {
 }
 
 bool Board::updateBoard(const Move &move) {
-    if (!isLegal(move)) return false;
+    if (!inBounds(move.from) || !inBounds(move.to)) { // check pieces bound
+        return false;
+    }
 
     Pieces *piece = getPieceAt(move.from);
+
+    // no piece and if piece belong to player
+    if (!piece || piece->getColour() != currentTurn) { 
+        return false;
+    }
+
+    if (!isLegal(move)) {
+        return false;
+    }
 
     // Determine move type: en passant/castling/two-square pawn move/promotion/etc
     const bool isEnPassant = (piece->getType() == 'P' && !getPieceAt(move.to) && move.from.col != move.to.col);
