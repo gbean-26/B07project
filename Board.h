@@ -19,6 +19,15 @@ private:
     // Helper function: create piece, given symbol. Used with initialize()
     static std::unique_ptr<Pieces> createPiece(const std::string &symbol);
 
+    // Helper function: position of colour's king
+    Position findKing(const std::string &colour) const;
+
+    // Helper function: true if the move doesn't leave the mover's king in check
+    bool leavesKingSafe(const Move &move, Position kingPos) const;
+
+    // Helper function: castling rules that possibleMoves doesn't check
+    bool castlingAllowed(const Move &move) const;
+
 public:
     Board();
     ~Board();

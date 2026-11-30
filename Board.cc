@@ -49,6 +49,58 @@ std::unique_ptr<Pieces> Board::createPiece(const std::string &symbol){
     }
 }
 
+Position Board::findKing(const std::string &colour) const {
+    for (int row = 0; row < 8; ++row){
+        for (int col = 0; col < 8; ++col){
+            Pieces *piece = grid[row][col].get();
+            if (piece && piece->getType() == 'K' && piece->getColour() == colour){
+                return Position{row, col};
+            }
+        }
+    }
+    return Position{-1, -1};
+}
+
+bool Board::leavesKingSafe(const Move &move, Position kingPos) const {
+    Pieces *movingPiece = getPieceAt(move.from);
+    std::string enemy = (movingPiece->getColour() == "white") ? "black" : "white";
+    // If the king itself moves, check its new square
+    Position king = (move.from == kingPos) ? move.to : kingPos;
+
+    // Play the move on the grid temporarily
+    std::unique_ptr<Pieces> captured = std::move(grid[move.to.row][move.to.col]);
+    grid[move.to.row][move.to.col] = std::move(grid[move.from.row][move.from.col]);
+
+    std::unique_ptr<Pieces> enPassantCaptured;
+    if (movingPiece->getType() == 'P' && !captured && move.from.col != move.to.col){ // if move is en passant
+        enPassantCaptured = std::move(grid[move.from.row][move.to.col]);
+    }
+
+    bool safe = !inBounds(king) || !isAttacked(king, enemy);
+
+    // Undo the move
+    grid[move.from.row][move.from.col] = std::move(grid[move.to.row][move.to.col]);
+    grid[move.to.row][move.to.col] = std::move(captured);
+
+    if (enPassantCaptured) {
+        grid[move.from.row][move.to.col] = std::move(enPassantCaptured);
+    }
+    return safe;
+}
+
+bool Board::castlingAllowed(const Move &move) const {
+    Pieces *movingPiece = getPieceAt(move.from);
+    // Move isn't castling
+    if (movingPiece->getType() != 'K' || std::abs(move.to.col - move.from.col) != 2) return true;
+
+    std::string colour = movingPiece->getColour();
+    std::string enemy = (colour == "white") ? "black" : "white";
+    if (isInCheck(colour)) return false;
+
+    Position passed{move.from.row, (move.from.col + move.to.col) / 2};
+    return !isAttacked(passed, enemy);
+}
+
 void Board::initialize(const BoardSetup &setup){
     // Go through all 64 squares.
     // Explicitly set empty squares to nullptr, which automatically deletes old pieces from previous games
@@ -120,34 +172,10 @@ bool Board::isLegal(const Move &move) const {
     }
 
     // 5. Castling: king moving 2 columns
-    if (movingPiece->getType() == 'K' && std::abs(move.to.col - move.from.col) == 2) {
-        std::string enemy = (colour == "white") ? "black" : "white";
-
-        if (isInCheck(colour)) return false;
-
-        Position passed{move.from.row, (move.from.col + move.to.col) / 2};
-        if (isAttacked(passed, enemy)) return false;
-    }
+    if (!castlingAllowed(move)) return false;
 
     // 6. move doesn't make king in check/leave one's king in check
-    // Check if King is in check after the move
-    std::unique_ptr<Pieces> captured = std::move(grid[move.to.row][move.to.col]);
-    grid[move.to.row][move.to.col] = std::move(grid[move.from.row][move.from.col]);
-
-    std::unique_ptr<Pieces> enPassantCaptured;
-    if (movingPiece->getType() == 'P' && !captured && move.from.col != move.to.col){ // if move is en passant
-        enPassantCaptured = std::move(grid[move.from.row][move.to.col]);
-    }
-
-    bool safe = !(isInCheck(colour));
-
-    grid[move.from.row][move.from.col] = std::move(grid[move.to.row][move.to.col]);
-    grid[move.to.row][move.to.col] = std::move(captured);
-
-    if (enPassantCaptured) {
-        grid[move.from.row][move.to.col] = std::move(enPassantCaptured);
-    }
-    return safe;
+    return leavesKingSafe(move, findKing(colour));
 }
 
 bool Board::updateBoard(const Move &move) {
@@ -273,6 +301,8 @@ bool Board::isStalemate(const std::string &colour) const {
 
 std::vector<Move> Board::legalMoves(const std::string &colour) const {
     std::vector<Move> legalMoves;
+    // Search for the king once
+    Position kingPos = findKing(colour);
     for (int row = 0; row < 8; ++row){
         for (int col = 0; col < 8; ++col){
             Pieces *piece = getPieceAt(Position{row,col});
@@ -286,9 +316,9 @@ std::vector<Move> Board::legalMoves(const std::string &colour) const {
             for (Position to: allMoves){
                 Move move = Move{from, to, ""};
                 bool isPromotion = piece->getType() == 'P' && (to.row == 0 || to.row == 7);
-                // test if promotion is legal
-                if (isPromotion) move.promotionChoice = "Q";
-                if (!isLegal(move)) continue;
+                // The moves came from possibleMoves/captureMoves already,
+                // only check what they skipped instead of full isLegal
+                if (!castlingAllowed(move) || !leavesKingSafe(move, kingPos)) continue;
                 // add promotion moves if is legal
                 if (isPromotion){ 
                     for (const char *choice : {"Q", "R", "B", "N"}) {
