@@ -19,7 +19,7 @@ private:
     // level 3: prefers avoiding capture, capturing moves, and checks
     Move levelThreeMove(const Board &board) const;
 
-    // level 4: something more sophisticated (optional)
+    // level 4: alpha-beta search. Currentl depth of 4
     Move levelFourMove(const Board &board) const;
 
 public:
