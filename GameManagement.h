@@ -28,10 +28,10 @@ private:
     // starts game using selected player and position, 0 means human, and 1-4 are computer levels
     void startGame(int whiteLevel, int blackLevel);
 
-    // reads commmand from user
+    // reads command from user
     std::string readsCommand();
 
-    // attemps to make move, returns true of move successful
+    // attempts to make move, returns true if move successful
     bool handleMoves(const Move &move);
 
     // ends current game

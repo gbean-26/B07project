@@ -29,8 +29,6 @@ public:
     Move chooseMove(const Board &board) override;
 
     bool isHuman() const override;
-
-    int getLevel() const;
 };
 
 #endif

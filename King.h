@@ -11,8 +11,6 @@ class King: public Pieces {
         explicit King(const std::string &colour);
         std::vector<Position> possibleMoves(const Board &board, Position from) const override;
         std::vector<Position> captureMoves(const Board &board, Position from) const override;
-
-        // isInCheck should be handled from Board class.
 };
 
 #endif

@@ -1,6 +1,6 @@
+#!/usr/bin/env bash
 # AI-generated (Claude Code)
 #
-# !/usr/bin/env bash
 # Plays computer vs computer games and checks the program doesn't crash, hang
 # or print "Illegal move." (the moves are random so we can't compare outputs)
 #

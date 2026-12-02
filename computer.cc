@@ -28,10 +28,6 @@ bool Computer::isHuman() const {
     return false;
 }
 
-int Computer::getLevel() const {
-    return level;
-}
-
 Move Computer::levelOneMove(const Board &board) const {
     return stageOneMove(board, colour, rng);
 }
