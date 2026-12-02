@@ -3,6 +3,7 @@
 #include "stage1.h"
 #include "stage2.h"
 #include "stage3.h"
+#include "stage4.h"
 #include <chrono>
 #include <random>
 #include <string>
@@ -31,14 +32,6 @@ int Computer::getLevel() const {
     return level;
 }
 
-/*
-    to impl
-    level 4: deeper dfs, eg. dfsBestMove(board, colour, 3, rng) from stage3
-    - each extra level is about 30 times slower, add alpha-beta pruning
-      to dfsScore() before going deeper than 3
-    - a better score than materialScore() also helps (eg. centre control)
-*/
-
 Move Computer::levelOneMove(const Board &board) const {
     return stageOneMove(board, colour, rng);
 }
@@ -52,6 +45,5 @@ Move Computer::levelThreeMove(const Board &board) const {
 }
 
 Move Computer::levelFourMove(const Board &board) const {
-    // optional, fall back to level 3 for now
-    return levelThreeMove(board);
+    return stageFourMove(board, colour, rng);
 }

@@ -41,22 +41,56 @@ int materialScore(const Board &board, const string &colour) {
     return score;
 }
 
+// true if colour has at least one legal move.
+// stops at the first legal move it finds, so it is much faster than
+// legalMoves().empty() when moves exist (used at the bottom of the search)
+bool hasLegalMove(const Board &board, const string &colour) {
+    for (int row = 0; row < 8; ++row) {
+        for (int col = 0; col < 8; ++col) {
+            Position from{row, col};
+            Pieces *piece = board.getPieceAt(from);
+            if (!piece || piece->getColour() != colour) {
+                continue;
+            }
+            vector<Position> targets = piece->possibleMoves(board, from);
+            vector<Position> captures = piece->captureMoves(board, from);
+            targets.insert(targets.end(), captures.begin(), captures.end());
+            for (const Position &to : targets) {
+                Move move{from, to, ""};
+                // a pawn reaching the last row is only legal with a promotion piece
+                if (piece->getType() == 'P' && (to.row == 0 || to.row == 7)) {
+                    move.promotionChoice = "Q";
+                }
+                if (board.isLegal(move)) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// score for the side to move when it has no legal moves:
+// checkmate is the worst result (+ depth: a faster mate counts more), stalemate is a draw
+int noMovesScore(const Board &board, const string &me, int depth) {
+    return board.isInCheck(me) ? -(MATE_SCORE + depth) : 0;
+}
+
 int dfsScore(const Board &board, int depth) {
     string me = board.whoseTurn();
 
-    // bottom of the search: score the board by material
+    // bottom of the search: score the board by material,
+    // unless the game is already over there (checkmate or stalemate)
     if (depth == 0) {
-        // only look for checkmate when in check (legalMoves is the slow part)
-        if (board.isInCheck(me) && board.legalMoves(me).empty()) {
-            return -MATE_SCORE;
+        if (!hasLegalMove(board, me)) {
+            return noMovesScore(board, me, depth);
         }
         return materialScore(board, me);
     }
 
     vector<Move> moves = board.legalMoves(me);
     if (moves.empty()) {
-        // checkmate: worst result (+ depth: a faster mate counts more), stalemate: draw
-        return board.isInCheck(me) ? -(MATE_SCORE + depth) : 0;
+        return noMovesScore(board, me, depth);
     }
 
     int best = LOWEST_SCORE;

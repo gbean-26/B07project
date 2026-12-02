@@ -7,8 +7,10 @@
 #   - the computer never produces "Illegal move."
 #
 # Usage (from the project folder, inside WSL, after running make):
-#   bash tests/computer_smoke.sh [games] [level] [moves]
-#   defaults: 20 games, level 1, up to 300 moves per game
+#   bash tests/computer_smoke.sh [games] [level] [moves] [seconds]
+#   defaults: 20 games, level 1, up to 300 moves per game,
+#   time limit per game 20 seconds (120 for level 4: it searches 4 moves ahead,
+#   about 0.1 s per move, so a 300-move level 4 game takes 30-45 s)
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -16,6 +18,11 @@ cd "$(dirname "$0")/.." || exit 1
 GAMES=${1:-20}
 LEVEL=${2:-1}
 MOVES=${3:-300}
+if [ "$LEVEL" = "4" ]; then
+    LIMIT=${4:-120}
+else
+    LIMIT=${4:-20}
+fi
 
 if [ ! -x ./chess ]; then
     echo "./chess not found, run make first"
@@ -38,7 +45,7 @@ fail=0; mate=0; stale=0; unfinished=0
 
 for ((g = 1; g <= GAMES; g++)); do
     out="$outdir/level${LEVEL}_game$g.out"
-    timeout 20 ./chess < "$input" > "$out" 2>&1
+    timeout "$LIMIT" ./chess < "$input" > "$out" 2>&1
     code=$?
 
     reason=""
