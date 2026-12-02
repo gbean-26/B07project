@@ -1,7 +1,7 @@
 #ifndef POSITION_H
 #define POSITION_H
 
-// stores struct
+// square on the board: row 0 is rank 8, col 0 is file a
 struct Position {
     int row;
     int col;

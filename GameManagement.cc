@@ -55,7 +55,7 @@ void GameManagement::handleSetup(const string &command) {
             cout << "Coordinates must be between a1 and h8.\n";
             return;
         }
-        // change size of board
+        // convert the square to row and col
         int row = '8' - square[1];
         int col = square[0] - 'a';
 
@@ -155,7 +155,7 @@ void GameManagement::startGame(int whiteLevel, int blackLevel) {
     } else {
         string blackBackRow = "rnbqkbnr"; // black lowercase
         string whiteBackRow = "RNBQKBNR";
-        // set defult position
+        // set default position
         for (int col = 0; col < 8; ++col) {
             setup.layout[0][col] = blackBackRow[col];
             setup.layout[1][col] = "p";
@@ -194,10 +194,10 @@ void GameManagement::run() {
         if (!(input >> action)) { // no word to read, then store in action
             continue;
         }
-        if (setupMode) { // jump to setup mode after, setupMode is changed last run
-                handleSetup(command);
-                continue;
-            }
+        if (setupMode) { // in setup mode every line is a setup command
+            handleSetup(command);
+            continue;
+        }
 
         if (action == "move") {
             if (!gameRunning) {
@@ -431,7 +431,7 @@ void GameManagement::resign() {
     }
 
     // board class provides turn
-    string winner = (board.whoseTurn() == "white") ? "black" : "white"; // deep copy, switch colour
+    string winner = (board.whoseTurn() == "white") ? "black" : "white"; // the other player wins
     updateScore(winner);
     if (winner == "white") {
         cout << "White wins!\n";

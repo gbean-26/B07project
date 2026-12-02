@@ -7,7 +7,7 @@
 #include <vector>
 #include <memory>
 
-class Pieces; // board store into pieces
+class Pieces;
 class Board {
 private:
     mutable std::unique_ptr<Pieces> grid[8][8]; // default nullptr
@@ -36,7 +36,7 @@ public:
     // prevents copy assignment
     Board &operator=(const Board &) = delete;
 
-    // creates starting position (custom or defult)
+    // creates starting position (custom or default)
     void initialize(const BoardSetup &setup);
 
     // returns the piece at a square, or nullptr if empty.
@@ -45,7 +45,7 @@ public:
     // returns whose turn it is.
     std::string whoseTurn() const;
 
-    // checks if move is able to be played (eg. doesnt get king in check)
+    // checks if move is able to be played (eg. doesn't get king in check)
     bool isLegal(const Move &move) const;
 
     bool updateBoard(const Move &move);
@@ -62,7 +62,7 @@ public:
     std::vector<Move> legalMoves(const std::string &colour) const;
 
     // Pawn piece needs board to check if en passant is possible. 
-    // Return coordinate of captureable target, or {-1, -1} if none.
+    // Return coordinate of capturable target, or {-1, -1} if none.
     Position enPassantTarget() const;
 
     void print() const;
