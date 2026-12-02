@@ -1,0 +1,10 @@
+game human human
+move e2 e5
+move e7 e5
+move a1 a3
+move e2 e9
+move e2
+move e2 e4 extra extra
+move e2 e4
+move e7 e5
+resign

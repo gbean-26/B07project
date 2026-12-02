@@ -1,0 +1,8 @@
+setup
++ K c6
++ Q c7
++ k a8
+= white
+done
+game human human
+move c7 b6

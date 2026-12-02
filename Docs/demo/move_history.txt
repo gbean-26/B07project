@@ -1,0 +1,14 @@
+game human human
+history
+move e2 e4
+move e7 e4
+move e7 e5
+history
+history extra
+resign
+history
+game human human
+history
+move d2 d4
+history
+resign

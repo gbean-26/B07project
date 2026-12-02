@@ -1,0 +1,13 @@
+game human human
+move e1 g1
+move e2 e4
+move e7 e5
+move g1 f3
+move b8 c6
+move f1 c4
+move f8 c5
+move e1 g1
+move g8 f6
+move d2 d3
+move e8 g8
+resign

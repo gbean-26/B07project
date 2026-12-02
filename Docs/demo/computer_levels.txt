@@ -1,0 +1,27 @@
+game human computer1
+move e2 e4
+move
+history
+resign
+game human computer2
+move e2 e4
+move
+history
+resign
+game human computer3
+move e2 e4
+move
+history
+resign
+game human computer4
+move e2 e4
+move
+history
+resign
+game computer1 computer4
+move
+move
+move
+move
+history
+resign

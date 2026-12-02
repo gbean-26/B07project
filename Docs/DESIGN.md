@@ -42,13 +42,7 @@ classDiagram
         -string colour
         -char symbol
         -bool moved
-        #Pieces(colour: string, symbol: char)
         #slide(board: Board, from: Position, directions: vector~Position~, captures: bool) vector~Position~
-        +getColour() string
-        +getSymbol() char
-        +getType() char
-        +hasMoved() bool
-        +setMoved() void
         +possibleMoves(board: Board, from: Position) vector~Position~*
         +captureMoves(board: Board, from: Position) vector~Position~*
     }
@@ -57,22 +51,27 @@ classDiagram
         +possibleMoves(board: Board, from: Position) vector~Position~
         +captureMoves(board: Board, from: Position) vector~Position~
     }
+
     class Knight {
         +possibleMoves(board: Board, from: Position) vector~Position~
         +captureMoves(board: Board, from: Position) vector~Position~
     }
+
     class Bishop {
         +possibleMoves(board: Board, from: Position) vector~Position~
         +captureMoves(board: Board, from: Position) vector~Position~
     }
+
     class Rook {
         +possibleMoves(board: Board, from: Position) vector~Position~
         +captureMoves(board: Board, from: Position) vector~Position~
     }
+
     class Queen {
         +possibleMoves(board: Board, from: Position) vector~Position~
         +captureMoves(board: Board, from: Position) vector~Position~
     }
+
     class King {
         +possibleMoves(board: Board, from: Position) vector~Position~
         +captureMoves(board: Board, from: Position) vector~Position~
@@ -93,11 +92,7 @@ classDiagram
         -findKing(colour: string) Position
         -leavesKingSafe(move: Move, kingPos: Position) bool
         -castlingAllowed(move: Move) bool
-        +Board()
-        +Board(other: Board)
         +initialize(setup: BoardSetup) void
-        +getPieceAt(square: Position) Pieces
-        +whoseTurn() string
         +isLegal(move: Move) bool
         +updateBoard(move: Move) bool
         +isAttacked(square: Position, byColour: string) bool
@@ -105,24 +100,19 @@ classDiagram
         +isCheckmate(colour: string) bool
         +isStalemate(colour: string) bool
         +legalMoves(colour: string) vector~Move~
-        +enPassantTarget() Position
         +print() void
     }
 
     class Player["Player (abstract)"] {
         #string colour
-        +Player(colour: string)
         +chooseMove(board: Board) Move*
-        +isHuman() bool*
-        +getColour() string
     }
+
     class Human {
         -Move pendingMove
-        +Human(colour: string)
-        +setMove(move: Move) void
         +chooseMove(board: Board) Move
-        +isHuman() bool
     }
+
     class Computer {
         -int level
         -mt19937 rng
@@ -130,9 +120,7 @@ classDiagram
         -levelTwoMove(board: Board) Move
         -levelThreeMove(board: Board) Move
         -levelFourMove(board: Board) Move
-        +Computer(colour: string, level: int)
         +chooseMove(board: Board) Move
-        +isHuman() bool
     }
 
     Player <|-- Human
@@ -144,6 +132,11 @@ classDiagram
         +append(text: string) void
         +print() void
         +clear() void
+    }
+
+    class HistoryNode["MoveHistory::Node (private struct)"] {
+        +string text
+        +unique_ptr~Node~ next
     }
 
     class GameManagement {
@@ -174,6 +167,10 @@ classDiagram
     GameManagement "1" *-- "1" BoardSetup : customSetup
     GameManagement "1" *-- "1" MoveHistory : moveHistory
 
+    MoveHistory *-- "0..1" HistoryNode : head
+    HistoryNode *-- "0..1" HistoryNode : next
+    MoveHistory --> "0..1" HistoryNode : tail, non-owning
+
     Human "1" *-- "1" Move : pendingMove
     Move "1" *-- "2" Position : from and to
 
@@ -185,7 +182,7 @@ classDiagram
     Player ..> Board : chooses using board
     Player ..> Move : returns
     GameManagement ..> Move : parses commands
-    GameManagement ..> Human : creates, calls setMove
+    GameManagement ..> Human : creates and supplies input
     GameManagement ..> Computer : creates with level
 
 ```
@@ -193,19 +190,19 @@ classDiagram
 # Design
 
 ### Pieces
-Pieces is an abstract base class. It stores the piece's colour, its symbol (uppercase for white, lowercase for black) and whether it has moved. Each subclass implements two pure virtual functions: possibleMoves() for moves to empty squares and captureMoves() for moves that take an enemy piece. We kept these separate because pawns move and capture differently, and because Board needs both lists anyway. Bishop, Rook and Queen share the slide() helper in Pieces, which walks in each direction until it reaches the edge or another piece. The direction lists are in Directions.h so Pieces and Board use the same ones.
+Pieces is an abstract base class. It stores the piece's colour, its symbol (uppercase for white, lowercase for black) and whether it has moved.Board stores each piece’s position in its grid, so the piece object does not store a separate position. Each subclass implements two pure virtual functions: possibleMoves() for moves to empty squares and captureMoves() for moves that take an enemy piece. We kept these separate because pawns move and capture differently, and because Board needs both lists anyway. Bishop, Rook and Queen share the slide() helper in Pieces, which walks in each direction until it reaches the edge or another piece. The direction lists are in Directions.h so Pieces and Board use the same ones.
 
 A piece only checks its own movement pattern. It doesn't check whether the move leaves its king in check, since that needs the whole board. Two special moves need some information from the board: Pawn::captureMoves() asks Board::enPassantTarget() for the pawn that just moved two squares, and King::possibleMoves() adds the castling moves when the king and rook haven't moved and the squares between them are empty.
 
 ### Board
 Board owns an 8x8 grid of unique_ptr<Pieces>, so captured pieces and pieces from old games are deleted automatically. createPiece() turns a symbol like "N" or "q" into the right subclass, and it is the only place that builds pieces (used by initialize(), promotion and the copy constructor).
 
-isLegal() checks a move in steps: both squares are on the board, there is a piece on the from square, the to square is in its possibleMoves() or captureMoves(), the promotion letter is valid, castling doesn't start in or pass through check (castlingAllowed()), and the move doesn't leave the player's own king in check (leavesKingSafe()). leavesKingSafe() plays the move on the grid, checks isAttacked() on the king's square, and puts everything back. updateBoard() also checks that the piece belongs to the player whose turn it is, then plays the move and handles the extra work for en passant (removing the captured pawn), castling (moving the rook) and promotion (replacing the pawn). It returns false for an illegal move so GameManagement can print "Illegal move."
+isLegal() checks a move in steps: both squares are on the board, there is a piece on the from square, the to square is in its possibleMoves() or captureMoves(), the promotion letter is valid, castling doesn't start in or pass through check (castlingAllowed()), and the move doesn't leave the player's own king in check (leavesKingSafe()). leavesKingSafe() temporarily applies the move on the grid, checks whether the king’s square is attacked using isAttacked(), and restores the original position. updateBoard() checks that the piece belongs to the player whose turn it is and calls isLegal() before applying the move. isLegal() itself does not enforce whose turn it is, allowing computer players to evaluate moves for either colour. updateBoard() handles the extra work for en passant (removing the captured pawn), castling (moving the rook) and promotion (replacing the pawn). It returns false for an illegal move so GameManagement can print "Illegal move."
 
-legalMoves() lists every legal move for a colour, with one move for each promotion piece. isCheckmate() and isStalemate() use it, and so do all the computer levels. Board also has a deep copy constructor that recreates every piece, so a computer can try moves on a copy without changing the real board. Copy assignment is deleted because nothing needs it.
+legalMoves() lists every legal move for a colour, with one move for each promotion choice. isCheckmate() and isStalemate() use it, and so do all the computer levels. Board also has a deep copy constructor that recreates every piece and preserves its moved status, the current turn and the en passant target. This lets a computer try moves on a copy without changing the real board. Copy assignment is deleted because the program does not need it.
 
 ### Players
-Player is an abstract base class with chooseMove(const Board&) and isHuman(). GameManagement stores both players as unique_ptr<Player> and calls chooseMove() without knowing what kind of player it has. For a human, GameManagement parses the move command and passes it to the Human object with setMove(), and chooseMove() returns it. isHuman() tells GameManagement whether "move" needs coordinates. Computer stores its level and a random number generator, and its chooseMove() calls the function for its level.
+Player is an abstract base class with chooseMove(const Board&) and isHuman(). GameManagement stores both players as unique_ptr<Player> and calls chooseMove() through their shared Player interface. For a human, GameManagement parses the move command and passes it to the Human object with setMove(), and chooseMove() returns it. isHuman() tells GameManagement whether "move" needs coordinates. Computer stores its level and a random number generator, and its chooseMove() calls the function for its level.
 
 ### Computer levels
 Each computer level has its own file (stage1.cc to stage4.cc) and Computer::chooseMove() calls the function for its level. Later levels reuse functions from earlier ones, like isCapture() from stage 2 and pieceValue() from stage 3.
@@ -223,9 +220,9 @@ Level 4's score is also material, but counted in 1/20 of a pawn so we could add 
 In our testing, level 4 beat level 3 in 47 of 48 games and checkmated in all 100 endgame positions we tried. It still only looks at material, so it doesn't understand things like piece placement or pawn structure, and since it stops at a fixed depth it can miss a capture that happens right after the end of the search.
 
 ### Game management and move history
-GameManagement runs the main loop in run(). It reads one line at a time and handles game, move, resign, setup and history. All input checking (number of words, coordinates between a1 and h8, promotion letters, player types) happens here, so Board only ever receives a Move. In setup mode every line goes to handleSetup(), which changes a BoardSetup and redraws the board. "done" checks that there is one king of each colour, no pawns on the first or last row, and no king in check. Scores are doubles so a draw can give 0.5 to each player, and printScore() prints the final score when input ends.
+GameManagement runs the main loop in run(). It reads one line at a time and handles game, move, resign, setup and history. It checks command syntax, including the number of words, coordinates between a1 and h8, promotion letters and player types. It passes parsed moves to Board, which checks their legality. In setup mode, commands go to handleSetup(), which updates a BoardSetup and redisplays the board after placing or removing pieces. "done" checks that there is one king of each colour, no pawns on the first or last row, and no king in check. Scores are doubles so a draw can give 0.5 to each player, and printScore() prints the final score when input ends.
 
-MoveHistory is a singly linked list of unique_ptr nodes with a tail pointer, so adding a move doesn't need to walk the list. GameManagement adds a line like "White: e2-e4" after every successful move and clears the list when a new game starts.
+MoveHistory is a singly linked list whose nodes are owned through unique_ptr, with a non-owning tail pointer so adding a move doesn't need to walk the list. GameManagement adds a line like "White: e2-e4" after every successful move and clears the list when a new game starts. Rejected moves are not recorded. The history uses coordinate notation rather than standard algebraic notation.
 
 ### Testing
 The tests folder has 7 input files with expected outputs (check and resign, checkmate, castling, en passant, promotion, stalemate and setup validation), which runSuite.sh runs and compares. Since the computer moves are random, computer_smoke.sh plays many computer vs computer games and only checks that the program never crashes, hangs or makes an illegal move. We also ran the tests with AddressSanitizer to check for memory errors and leaks.
@@ -248,7 +245,7 @@ Our plan of attack mostly held. Gyungbin wrote most of the Pieces classes and Bo
 We didn't build the program around formal design patterns, but a few parts follow common ones:
 - Factory: Board::createPiece() is the only place that creates pieces, from a symbol. Nothing else needs to know the six piece classes.
 - Strategy: from GameManagement's side, Player works like a strategy. GameManagement holds a Player and calls chooseMove(), and the way the move is chosen depends on which subclass startGame() created (Human or Computer at some level).
-- The Pieces hierarchy uses polymorphism: every piece overrides possibleMoves() and captureMoves(), so Board treats all pieces the same way.
+- The Pieces hierarchy uses polymorphism, every piece overrides possibleMoves() and captureMoves(), so Board treats all pieces the same way.
 
 ### Cohesion and coupling
 Each part has one job, so cohesion is high:
@@ -275,11 +272,11 @@ Rule changes. All the legality checks are in Board::isLegal() and Board::legalMo
 
 Input syntax. All the parsing is in GameManagement::run() and handleSetup(), which turn text into a Move or a change to the setup. Board and the players never see the text. Supporting standard algebraic notation like "Nf3" would mean writing one function that converts it into a Move, using Board::legalMoves() to find which piece can reach the square. Nothing else would change. This is also why accepting both "computer1" and "computer[1]" only took a few lines in PlayerType().
 
-New computer levels. Each level is a function in its own file, and Computer::chooseMove() picks one with a switch. A level 5 would be a new stage5.cc with a stageFiveMove() function, one more case in the switch, and raising the limit of 4 in PlayerType(). The levels are built from shared functions (isCapture(), pieceValue(), dfsScore(), alphaBetaScore()), so a new level can reuse them. The search depths and score values are constants at the top of stage3.cc and stage4.cc, so they can be tuned without touching the search itself. The opening book is data: adding an opening is adding one line to OPENING_LINES in stage4.cc.
+New computer levels. Each level is a function in its own file, and Computer::chooseMove() picks one with a switch. A level 5 would be a new stage5.cc with a stageFiveMove() function, one more case in the switch, and raising the limit of 4 in PlayerType(). The levels are built from shared functions (isCapture(), pieceValue(), dfsScore(), alphaBetaScore()), so a new level can reuse them. The search depths and score values are constants at the top of stage3.cc and stage4.cc, so they can be tuned without touching the search itself. The opening book is dat,: adding an opening is adding one line to OPENING_LINES in stage4.cc.
 
 New kinds of players. A player over a network, for example, would be a new Player subclass with its own chooseMove(). GameManagement only uses the Player interface, apart from the cast to Human mentioned above.
 
-Display. The board is only printed in Board::print(), and the messages are printed by GameManagement. A graphical display would replace print() or be called next to it, from GameManagement::handleMoves(), which is the one place that runs after every successful move. If we needed text and graphics at the same time, the Observer pattern would be a good fit: each display would register with the game and get notified after every move.
+Display. The board is only printed in Board::print(), and the messages are printed by GameManagement. A graphical display would replace print() or be called next to it, from GameManagement::handleMoves(), which is the one place that runs after every successful move. If we needed text and graphics at the same time, the Observer pattern would be a good fit, each display would register with the game and get notified after every move.
 
 Undo and history. MoveHistory and the Board copy constructor make undo easy to add (see Q2). Storing the Move in each history node would also let us replay a game or save it to a file.
 
@@ -339,7 +336,7 @@ No manual memory management. The program uses smart pointers and vectors for eve
 
 Agreeing on the small shared structs (Position, Move and BoardSetup) and the header files early was what let us work at the same time. Jayden could write GameManagement while Board was still being written, because both used the same Move struct, and the computer levels only needed Board::legalMoves() and the copy constructor.
 
-We also learned to be careful with Git. Working on our own branches and merging through pull requests worked well. When we didn't, we had problems: a branch merged over other changes, a force push to main, and a branch started from an old copy of main that almost brought back old code. Pulling before starting work and never force pushing a shared branch would have avoided all of these.
+We also learned to be careful with Git. Working on our own branches and merging through pull requests worked well. When we didn't, we had problems, a branch merged over other changes, a force push to main, and a branch started from an old copy of main that almost brought back old code. Pulling before starting work and never force pushing a shared branch would have avoided all of these.
 
 Finally, we used different systems (Windows with WSL, and Mac), and some problems only showed up on one of them, like line endings in shell scripts and missing headers on Mac. Having shared tests that everyone could run helped us catch when one person's change broke something for someone else.
 
@@ -348,4 +345,4 @@ Finally, we used different systems (Windows with WSL, and Mac), and some problem
 We would use an enum for colours instead of strings, and make Board::isAttacked() use the pieces' own captureMoves() so piece rules are only written once. We would also plan what the computer players need from Board (the copy constructor and legalMoves()) during the design instead of adding it later. For the process, we would protect the main branch from force pushes from the start, write tests for each piece as soon as it was done, and leave more time at the end for level 4 and this document.
 
 # Conclusion
-We finished all the required features: the full rules of chess, human and computer players with four levels, setup mode and scoring, plus a move history, an opening book and memory management with only smart pointers. Splitting the program into pieces, the board, players and game management let the three of us work in parallel, and most changes to the specification would only affect one of those parts.
+We finished all the required features, the full rules of chess, human and computer players with four levels, setup mode and scoring, plus a move history, an opening book and memory management with only smart pointers. Splitting the program into pieces, the board, players and game management let the three of us work in parallel, and most changes to the specification would only affect one of those parts.
