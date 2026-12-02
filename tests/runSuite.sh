@@ -1,8 +1,6 @@
 #!/bin/bash
-# Usage: ./run_suite.sh <folder_with_in_and_out_files> <executable>
-# Runs <executable> on each .in file, redirecting stdin from the .in file
-# and stdout to a matching .actual file, then compares .actual against the
-# corresponding stored .out file, reporting pass/fail per test.
+# Usage: ./runSuite.sh <folder_with_in_and_out_files> <executable>
+# Runs the program on each .in file and compares the output with the .out file
 
 set -uo pipefail
 

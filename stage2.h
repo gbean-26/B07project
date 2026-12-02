@@ -6,20 +6,13 @@
 
 class Board;
 
-// true if the move takes an enemy piece (en passant counts)
-// move must be legal for the side to move
+// true if the move captures a piece (en passant too)
 bool isCapture(const Board &board, const Move &move);
 
-// true if playing the move puts the opponent's king in check
-// (direct, discovered, castling and promotion checks all count)
-// the move is tried on a copy, the real board is not changed
+// true if the move puts the opponent in check (tried on a copy of the board)
 bool givesCheck(const Board &board, const Move &move);
 
-// level 2 computer:
-// picks a random move among the moves that capture or give check,
-// if there are none, plays like level 1 (random piece, then random move)
-// colour must be the side to move
-// returns a move with from = {-1, -1} if no legal move exists
+// level 2: random move that captures or gives check, otherwise plays like level 1
 Move stageTwoMove(const Board &board, const std::string &colour, std::mt19937 &rng);
 
 #endif

@@ -3,7 +3,7 @@
 #include <string>
 #include "Move.h"
 
-class Board; // player only reads the board, forward declare is enough
+class Board;
 
 // abstract base class for human and computer players
 class Player {
@@ -14,11 +14,10 @@ public:
     explicit Player(const std::string &colour);
     virtual ~Player() = default;
 
-    // returns the move this player wants to make on the current board
+    // returns the player's next move
     virtual Move chooseMove(const Board &board) = 0;
 
     // true for Human, false for Computer
-    // lets GameManagement know if "move" needs arguments (eg. move e2 e4)
     virtual bool isHuman() const = 0;
 
     // returns the colour this player controls

@@ -8,7 +8,7 @@
 class Computer : public Player {
 private:
     int level; // difficulty level (1 - 4)
-    mutable std::mt19937 rng; // random engine, seeded once in constructor
+    mutable std::mt19937 rng; // random number generator
 
     // level 1: random legal move
     Move levelOneMove(const Board &board) const;
@@ -19,8 +19,7 @@ private:
     // level 3: prefers avoiding capture, capturing moves, and checks
     Move levelThreeMove(const Board &board) const;
 
-    // level 4: opening book, then a deeper search than level 3
-    // (depth 4, alpha-beta, endgame bonus for finishing won endgames)
+    // level 4: opening book, then a depth 4 search
     Move levelFourMove(const Board &board) const;
 
 public:

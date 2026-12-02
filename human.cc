@@ -10,8 +10,7 @@ void Human::setMove(const Move &move) {
 }
 
 Move Human::chooseMove(const Board &board) {
-    // human input is already read and parsed by GameManagement,
-    // legality is checked later by Board::isLegal()
+    // GameManagement already read the move, Board checks if it's legal
     return pendingMove;
 }
 

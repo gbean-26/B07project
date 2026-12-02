@@ -8,19 +8,12 @@
 
 class Board;
 
-// returns every legal move for the piece on square "from" (empty if none),
-// promotion moves come with promotionChoice set (one move each for Q, R, B, N)
-// only works for pieces of the side to move: Board::isLegal() rejects the other
-// colour, so an opponent's piece always gives an empty list
-// (to see what the opponent attacks, use board.isAttacked() instead)
-// reusable for later stages
+// all legal moves for the piece on "from" (empty if none)
+// a promoting pawn gets one move for each of Q, R, B, N
 std::vector<Move> legalMovesFrom(const Board &board, Position from);
 
-// level 1 computer:
-// picks a random piece of "colour" that has at least one legal move,
-// then picks a random legal move for that piece
-// colour must be the side to move
-// returns a move with from = {-1, -1} if no legal move exists
+// level 1: picks a random piece that can move, then a random move for it
+// returns from = {-1, -1} if there are no legal moves
 Move stageOneMove(const Board &board, const std::string &colour, std::mt19937 &rng);
 
 #endif

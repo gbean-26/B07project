@@ -1,81 +1,78 @@
 # B07project
 
-A text-based chess game written in C++.
+A text-based chess game in C++.
 
 - **Due Date 1:** Tuesday, November 17, 2026, 5:00 pm EST
 - **Due Date 2:** Tuesday, December 2, 2026, 5:00 pm EST
 
 ## Building and Running
 
-Open a terminal in the project folder and compile:
+Compile in the project folder:
 
 ```bash
 make
 ```
 
-Then start the game:
+Run the game:
 
 ```bash
 ./chess
 ```
 
-If your Mac reports that standard headers such as `<string>` cannot be found, use this workaround:
+On a Mac, if it can't find headers like `<string>`, compile with this instead:
 
 ```bash
 make CXX="xcrun clang++ -isystem /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1"
 ./chess
 ```
 
-Enter the commands below after starting `./chess`. Press Enter after each command.
+Type the commands below after starting `./chess`, one per line.
 
-To remove generated object files, dependency files, and the executable:
-
-```bash
-make clean
-```
+`make clean` removes the object files, dependency files and the executable.
 
 ## How to Use
 
 ### Starting a Game
 
-Enter `game <white-player> <black-player>`.
+Type `game <white-player> <black-player>`.
 
-Each player can be `human` or `computer[1]` through `computer[4]`.
-The forms `computer1` through `computer4` are also accepted.
+Each player can be `human` or `computer[1]` to `computer[4]` (`computer1` to `computer4` also work).
 
 Examples:
 
-- `game human human` — two human players
-- `game human computer[1]` — human as White, level 1 computer as Black
-- `game computer[1] computer[1]` — two computer players
+- `game human human`: two humans
+- `game human computer[1]`: human is White, level 1 computer is Black
+- `game computer[1] computer[1]`: two computers
 
-Level 1 selects random legal moves. Levels 2–4 are still under development.
+Computer levels:
 
-White moves first in a standard game.
+- Level 1: random legal moves
+- Level 2: prefers moves that capture or give check
+- Level 3: looks 2 moves ahead and counts material
+- Level 4: uses an opening book, then looks 4 moves ahead
+
+White moves first in a normal game.
 
 ### Making Moves
 
 | Command | Action |
 | --- | --- |
-| `move e2 e4` | Move a piece from e2 to e4 |
-| `move e1 g1` | Castle kingside as White, if legal |
-| `move e1 c1` | Castle queenside as White, if legal |
+| `move e2 e4` | Move the piece on e2 to e4 |
+| `move e1 g1` | Castle kingside as White |
+| `move e1 c1` | Castle queenside as White |
 | `move e7 e8 Q` | Move a pawn to e8 and promote it to a queen |
-| `move` | Ask the current computer player to make a move |
-| `resign` | Concede the game to the opponent |
+| `move` | Let the computer make its move |
+| `resign` | Give up (the other player wins) |
 
-Promotion choices are queen (`Q`), rook (`R`), bishop (`B`), or knight (`N`).
-Promotion letters may be uppercase or lowercase; the promoted piece keeps the pawn’s colour.
+You can promote to `Q`, `R`, `B` or `N` (upper or lower case). The new piece is the same colour as the pawn.
 
-Illegal moves are rejected. The board is displayed after every move command.
+Illegal moves are rejected. The board is printed after every move command.
 
-Computer players move only when you enter `move`, including in computer-versus-computer games.
+Computers only move when you type `move`, even when two computers are playing.
 
 ### Move History
 
-Enter `history` to display the successful moves from the current game.
-
-Example output:
+`history` prints the moves from the current game, for example:
 
 ```text
 1. White: e2-e4
@@ -83,54 +80,50 @@ Example output:
 3. White: g1-f3
 ```
 
-- Records both human and computer moves.
-- Rejected moves are not recorded.
-- Uses starting and ending coordinates; promotions include the chosen piece, such as `a7-a8=Q`.
-- History remains available after a game ends and resets when a new game starts.
-- Prints `No moves recorded.` when the history is empty.
-- Available outside setup mode. The command takes no arguments.
+- Human and computer moves are both saved. Illegal moves are not.
+- Promotions show the new piece, like `a7-a8=Q`.
+- The history stays after a game ends and is cleared when a new game starts.
+- If there are no moves yet it prints `No moves recorded.`
+- It takes no arguments and doesn't work in setup mode.
 
 ### Custom Board Setup
 
-Enter `setup` when no game is running. Setup begins with an empty board.
+Type `setup` when no game is running. Setup starts with an empty board.
 
 | Command | Action |
 | --- | --- |
-| `+ K e1` | Place a white king on e1, replacing any existing piece |
-| `+ k e8` | Place a black king on e8 |
+| `+ K e1` | Put a white king on e1 (replaces any piece there) |
+| `+ k e8` | Put a black king on e8 |
 | `- e1` | Remove the piece on e1 |
-| `= white` | Set White to move next |
-| `= black` | Set Black to move next |
-| `done` | Finish setup if the position is valid |
+| `= white` | White moves first |
+| `= black` | Black moves first |
+| `done` | Leave setup if the board is valid |
 
-Uppercase letters represent white pieces; lowercase letters represent black pieces.
-Piece symbols are `K`, `Q`, `R`, `B`, `N`, and `P`.
+Uppercase letters are white pieces and lowercase letters are black pieces: `K`, `Q`, `R`, `B`, `N` and `P`.
 
-To finish setup:
+`done` only works if:
 
-- There must be exactly one king of each colour.
-- Neither king may be in check.
-- No pawns may be on the first or last rank.
+- each side has exactly one king
+- neither king is in check
+- there are no pawns on the first or last row
 
-After leaving setup, select the players to start the game, for example:
+Then start a game as usual, for example:
 
 ```text
 game human human
 ```
 
-The custom setup is used for that game. A later game uses the standard starting position unless another custom setup is supplied.
+The custom board is only used for that game. The next game starts from the normal position unless you do setup again.
 
 ### Results and Scores
 
-The game reports check, checkmate, stalemate, and resignation.
+The game prints check, checkmate, stalemate and resignations.
 
-- A win awards 1 point to the winner.
-- A draw awards 0.5 points to each player.
-- Scores carry over between games in the same session.
+- A win gives the winner 1 point.
+- A draw gives each player 0.5 points.
+- Scores add up over all the games in one run.
 
-Press **Ctrl+D** on an empty input line to end the program and display the final scores.
-
-Example:
+Press Ctrl+D on an empty line to quit. The final score is printed, for example:
 
 ```text
 Final Score:

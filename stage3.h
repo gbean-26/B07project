@@ -6,36 +6,27 @@
 
 class Board;
 
-// value of a piece type (from Pieces::getType()):
-// pawn 1, knight 3, bishop 3, rook 5, queen 9, king 0 (never captured)
+// pawn 1, knight 3, bishop 3, rook 5, queen 9, king 0
 int pieceValue(char type);
 
-// material count from colour's point of view: my pieces - opponent's pieces
+// colour's material minus the opponent's
 int materialScore(const Board &board, const std::string &colour);
 
-// true if colour has at least one legal move (stops at the first one it finds)
+// true if colour has a legal move (stops at the first one)
 bool hasLegalMove(const Board &board, const std::string &colour);
 
-// score for the side to move ("me") when it has no legal moves:
-// checkmate -(1000 + depth) (a faster mate counts more), stalemate 0
+// score when the side to move has no moves: checkmate -(1000 + depth), stalemate 0
 int noMovesScore(const Board &board, const std::string &me, int depth);
 
-// depth-first search (minimax, negamax form):
-// how good the board is for the side to move, looking "depth" moves ahead,
-// assuming both sides always pick their best move.
-// checkmate counts as -1000 or worse, stalemate as 0
+// DFS: score of the board for the side to move, looking depth moves ahead
+// and assuming both sides play their best move
 int dfsScore(const Board &board, int depth);
 
-// picks the move with the best dfsScore looking "depth" moves ahead (depth >= 1),
-// ties: prefers moves that give check, then picks randomly
-// colour must be the side to move
-// returns a move with from = {-1, -1} if no legal move exists
+// move with the best dfsScore, ties go to checks and then random
+// returns from = {-1, -1} if there are no legal moves
 Move dfsBestMove(const Board &board, const std::string &colour, int depth, std::mt19937 &rng);
 
-// level 3 computer: dfsBestMove with depth 2 (my move, then the opponent's best reply)
-// - capturing moves gain material, so they score higher
-// - moves that let a piece be captured lose material on the reply, so they score lower
-// - checks break ties
+// level 3: dfsBestMove with depth 2 (my move and the opponent's reply)
 Move stageThreeMove(const Board &board, const std::string &colour, std::mt19937 &rng);
 
 #endif

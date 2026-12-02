@@ -31,9 +31,7 @@ private:
 public:
     Board();
     ~Board();
-    // deep copy: every piece is recreated, so changing the copy never changes the original.
-    // lets the computer try a move on a copy (eg. to see if it gives check)
-    // NOTE: if a data member is added to Board or Pieces, copy it in this constructor too
+    // deep copy, so the computer can try moves on a copy
     Board(const Board &other);
     // prevents copy assignment
     Board &operator=(const Board &) = delete;

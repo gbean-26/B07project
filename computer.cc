@@ -9,7 +9,7 @@
 #include <string>
 using namespace std;
 
-// seeded with the clock (std::random_device gives the same numbers every run on MinGW)
+// seed with the time so games are different each run
 Computer::Computer(const string &colour, int level)
     : Player{colour}, level{level},
       rng{static_cast<unsigned>(chrono::steady_clock::now().time_since_epoch().count())} {}

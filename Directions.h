@@ -5,7 +5,6 @@
 #include "Position.h"
 
 // Shared tables used by Pieces and Board
-// "inline" (C++17+) gives one copy for the whole program
 
 inline const std::vector<Position> knightDirections = {
     {-2, -1}, {-2, 1}, {-1, -2}, {-1, 2},
