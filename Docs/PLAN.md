@@ -130,17 +130,17 @@ classDiagram
 
 # Answers to Questions
 Q1: Chess programs usually come with a book of standard opening move sequences, which list
-accepted opening moves and responses to opponents’ moves, for the first dozen or so moves of the game.
+accepted opening moves and responses to opponents' moves, for the first dozen or so moves of the game.
 Although you are not required to support this, discuss how you would implement a book of standard openings
 if required.
 
 To allow the computer to play standard openings, we would create an Opening class that reads opening move sequences from a file.
-We would also need to add a move history tracker by storing a linked list of move records in GameManagement. Each node would contain the player’s colour, 
+We would also need to add a move history tracker by storing a linked list of move records in GameManagement. Each node would contain the player's colour, 
 piece type, starting position, destination position, and promotion choice if applicable. After each successful move, we would append a node to the end of list. 
 
 The Opening class would read this list in order to compare it with stored opening sequences. The history would reset when a new game starts.
-By comparing the current game’s move history with the stored sequences. If the history matches the beginning of an opening, this Class will return the next possible move. 
-Computer would receive a suggested move from the Opening class and call Board’s isLegal() function to confirm that it follows the rules and does not leave its own king in check before sending to Board.
+By comparing the current game's move history with the stored sequences. If the history matches the beginning of an opening, this Class will return the next possible move. 
+Computer would receive a suggested move from the Opening class and call Board's isLegal() function to confirm that it follows the rules and does not leave its own king in check before sending to Board.
 If the opponent deviates from the stored sequences, the sequence ends, or no suggested move is legal, Computer would fall back to its set difficulty based move selection.
 Keeping opening sequences in a separate file would allow us to add openings without changing the move-selection code. We would also be able to use this class for higher difficulty levels, 
 while levels 1 and 2 would continue using their existing move-selection strategies.

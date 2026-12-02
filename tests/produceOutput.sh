@@ -1,7 +1,6 @@
 #!/bin/bash
-# Usage: ./run_tests.sh <folder> <executable>
-# Runs <executable> on each .in file in <folder>, redirecting stdin from
-# the .in file and stdout to a matching .out file (t1.in -> t1.out).
+# Usage: ./produceOutput.sh <folder> <executable>
+# Runs the program on each .in file and saves the output as a .out file
 
 set -euo pipefail
 

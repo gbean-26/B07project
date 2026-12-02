@@ -1,16 +1,12 @@
 # AI-generated (Claude Code)
 #
 # !/usr/bin/env bash
-# Plays many computer-vs-computer games and checks things that must always hold,
-# since random moves make exact output comparison impossible:
-#   - the program never crashes or hangs
-#   - the computer never produces "Illegal move."
+# Plays computer vs computer games and checks the program doesn't crash, hang
+# or print "Illegal move." (the moves are random so we can't compare outputs)
 #
-# Usage (from the project folder, inside WSL, after running make):
+# Usage (in WSL after make):
 #   bash tests/computer_smoke.sh [games] [level] [moves] [seconds]
-#   defaults: 20 games, level 1, up to 300 moves per game,
-#   time limit per game 20 seconds (120 for level 4: it searches 4 moves ahead,
-#   about 0.1 s per move, so a 300-move level 4 game takes 30-45 s)
+#   defaults: 20 games, level 1, 300 moves, 20 seconds per game (120 for level 4)
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -29,13 +25,13 @@ if [ ! -x ./chess ]; then
     exit 1
 fi
 
-# failing games are saved here; cleared at the start of every run
+# outputs of failed games go here
 outdir="tests/smoke_failures"
 rm -rf "$outdir"
 mkdir -p "$outdir"
 input="$outdir/input.txt"
 
-# one game: start it, then send "move" repeatedly (extra moves after the game ends are harmless)
+# input for one game: start it and keep sending move
 {
     echo "game computer$LEVEL computer$LEVEL"
     for ((i = 0; i < MOVES; i++)); do echo "move"; done

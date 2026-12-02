@@ -15,24 +15,20 @@
 #include <vector>
 using namespace std;
 
-// how many moves level 4 looks ahead: my move, reply, my move, reply
+// my move, reply, my move, reply
 static const int STAGE_FOUR_DEPTH = 4;
 
-// with 3 pieces or fewer left (kings included, eg. king and queen against king)
-// there are only a few moves, so level 4 looks 6 moves ahead (under 1.5 s):
-// the last part of these mates needs a quiet setup move and is too far away for depth 4
-// (with 4 pieces, depth 6 can take several seconds, eg. king and queen against king and rook)
+// with 3 pieces or less (eg. king and queen vs king) search deeper so it can finish the mate
+// (4 pieces at depth 6 was too slow)
 static const int ENDGAME_DEPTH = 6;
 static const int ENDGAME_MAX_PIECES = 3;
 
 static const Move NO_MOVE{{-1, -1}, {-1, -1}, ""};
 
-// ---------------------------------------------------------------- opening book
+// opening book
 
-// each line is an opening played from the starting position, one move per word,
-// in UCI notation: "e2e4" means "move e2 e4", castling is the king's move ("e1g1"),
-// a promotion adds the piece ("e7e8q")
-// to add an opening, add a line (chess sites and databases can show the moves in UCI)
+// each line is one opening from the starting position in UCI notation
+// (e2e4 means move e2 to e4, castling is written as the king's move like e1g1)
 static const vector<string> OPENING_LINES = {
     // 1.e4 e5
     "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8",                    // Italian Game
@@ -64,7 +60,7 @@ static const vector<string> OPENING_LINES = {
     "g1f3 d7d5 g2g3 g8f6 f1g2 c7c6 e1g1 c8g4 d2d3 b8d7",                              // Reti Opening
 };
 
-// the normal starting position (the same as a game started without setup)
+// normal starting position
 static void setUpStartingPosition(Board &board) {
     BoardSetup setup;
     const string blackBackRow = "rnbqkbnr";
@@ -78,8 +74,7 @@ static void setUpStartingPosition(Board &board) {
     board.initialize(setup); // white moves first
 }
 
-// the board as text, used to look positions up in the book:
-// the 64 squares (piece symbol, '.' if empty) followed by whose turn it is
+// board as a string (64 squares + whose turn), used to look up the book
 static string positionKey(const Board &board) {
     string key;
     for (int row = 0; row < 8; ++row) {
@@ -91,8 +86,7 @@ static string positionKey(const Board &board) {
     return key + board.whoseTurn();
 }
 
-// "e2e4" -> move from e2 to e4 (row 0 is rank 8, col 0 is file a)
-// a 5th letter is the promotion piece ("e7e8q")
+// "e2e4" to a Move, a 5th letter is the promotion piece
 static Move parseUciMove(const string &text) {
     if (text.size() != 4 && text.size() != 5) {
         return NO_MOVE;
@@ -104,9 +98,8 @@ static Move parseUciMove(const string &text) {
     return move;
 }
 
-// plays every line on a board and stores, for each position reached,
-// the move the line plays there. a move that appears in several lines
-// is stored several times, so it is picked more often (eg. 1.e4)
+// play each line and save the move made in each position
+// (a move in more than one line is saved more than once, so it gets picked more)
 static map<string, vector<Move>> buildOpeningBook() {
     map<string, vector<Move>> book;
     for (const string &line : OPENING_LINES) {
@@ -118,7 +111,7 @@ static map<string, vector<Move>> buildOpeningBook() {
             Move move = parseUciMove(text);
             string key = positionKey(board);
             if (!board.updateBoard(move)) {
-                break; // typo in the line: the rest of it is ignored
+                break; // bad move, skip the rest of the line
             }
             book[key].push_back(move);
         }
@@ -127,16 +120,15 @@ static map<string, vector<Move>> buildOpeningBook() {
 }
 
 Move openingBookMove(const Board &board, mt19937 &rng) {
-    // built once, the first time it is used
+    // only built once
     static const map<string, vector<Move>> book = buildOpeningBook();
 
     auto entry = book.find(positionKey(board));
     if (entry == book.end()) {
-        return NO_MOVE; // out of the book (or a position from setup mode)
+        return NO_MOVE; // not in the book
     }
 
-    // same pieces on the same squares can still differ in castling or en passant
-    // rights (eg. the king moved away and came back), so only keep legal moves
+    // the key doesn't have castling/en passant rights, so check the move is legal
     vector<Move> moves;
     for (const Move &move : entry->second) {
         if (board.isLegal(move)) {
@@ -150,30 +142,24 @@ Move openingBookMove(const Board &board, mt19937 &rng) {
     return moves[pickMove(rng)];
 }
 
-// ---------------------------------------------------------------- score
+// scoring
 
-// stage 4 scores are in 1/20 of a pawn (pawn 20, knight 60, ..., queen 180),
-// so the endgame bonus below (at most 18) only decides between moves that
-// keep the same material: it never makes the computer give up a pawn
+// scores are in 1/20 of a pawn so the endgame bonus (max 18) is worth less than a pawn
 static const int PAWN_UNITS = 20;
 
-// the endgame bonus is used when one side is ahead by at least 4 (eg. a rook up)
-// and the other side has at most 5 left (eg. a lone rook, or a few pawns)
+// endgame bonus is used when one side is up by 4+ and the other has 5 or less
 static const int ENDGAME_LEAD = 4;
 static const int ENDGAME_LOSER_MAX = 5;
 
-// how far a square is from the 4 centre squares: 0 in the centre, 6 in a corner
+// 0 in the centre, 6 in a corner
 static int distanceFromCentre(Position square) {
     int rows = max(3 - square.row, square.row - 4);
     int cols = max(3 - square.col, square.col - 4);
     return rows + cols;
 }
 
-// bonus for the winning side of an endgame: checkmate needs the losing king
-// on the edge, and the winning king has to come close to help.
-// without it every quiet move scores the same, so a mate more than 4 moves
-// away is never found (eg. king and queen against a lone king)
-// losing king near a corner: 0 - 12, kings close together: 0 - 6
+// bonus for pushing the losing king to the edge and bringing the winning king closer,
+// needed to checkmate with just a queen or rook
 static int endgameBonus(Position losingKing, Position winningKing) {
     int kingDistance = abs(losingKing.row - winningKing.row) + abs(losingKing.col - winningKing.col);
     return 2 * distanceFromCentre(losingKing) + (14 - kingDistance) / 2;
@@ -217,11 +203,9 @@ int stageFourScore(const Board &board, const string &colour) {
     return score;
 }
 
-// ---------------------------------------------------------------- search
+// search
 
-// rough guess of how good a move is, only used for the search order:
-// captures first (most valuable victim first, then cheapest attacker first),
-// then promotions, then the other moves
+// guess used to sort moves: captures first (biggest piece taken first), then promotions
 static int moveOrderGuess(const Board &board, const Move &move) {
     int guess = 0;
     if (isCapture(board, move)) {
@@ -235,13 +219,13 @@ static int moveOrderGuess(const Board &board, const Move &move) {
     return guess;
 }
 
-// alpha-beta skips more of the tree when good moves are searched first
+// alpha-beta cuts more when good moves are searched first
 static void orderMoves(const Board &board, vector<Move> &moves) {
     vector<pair<int, Move>> guessed;
     for (const Move &move : moves) {
         guessed.push_back({moveOrderGuess(board, move), move});
     }
-    // stable: moves with the same guess keep their order
+    // ties keep their order
     stable_sort(guessed.begin(), guessed.end(),
                 [](const pair<int, Move> &a, const pair<int, Move> &b) { return a.first > b.first; });
     for (size_t i = 0; i < moves.size(); ++i) {
@@ -252,8 +236,7 @@ static void orderMoves(const Board &board, vector<Move> &moves) {
 int alphaBetaScore(const Board &board, int depth, int alpha, int beta) {
     string me = board.whoseTurn();
 
-    // checkmate and stalemate are scored like stage 3, in stage 4's units
-    // (mate is then 20000+, far above any material)
+    // checkmate and stalemate are scored like stage 3
 
     // bottom of the search: material + endgame bonus
     if (depth == 0) {
@@ -271,15 +254,14 @@ int alphaBetaScore(const Board &board, int depth, int alpha, int beta) {
 
     int best = -SCORE_LIMIT;
     for (const Move &move : moves) {
-        Board next{board}; // play the move on a copy, like dfsScore
+        Board next{board}; // try the move on a copy
         next.updateBoard(move);
-        // the opponent's window is mine seen from the other side (negamax)
+        // flip the window for the opponent
         int score = -alphaBetaScore(next, depth - 1, -beta, -alpha);
         best = max(best, score);
         alpha = max(alpha, score);
         if (alpha >= beta) {
-            // this position is already too good for me: the opponent has a better
-            // choice earlier and will never let it happen, so my other moves here do not matter
+            // the opponent won't allow this position, so skip the rest
             break;
         }
     }
@@ -298,9 +280,7 @@ vector<Move> alphaBetaBestMoves(const Board &board, const string &colour, int de
     for (const Move &move : moves) {
         Board next{board};
         next.updateBoard(move);
-        // window (bestScore - 1, SCORE_LIMIT): a move at least as good as the best so far
-        // gets its exact score, a worse move is cut off early and scores below bestScore.
-        // ties are kept, so the computer can pick randomly between equally good moves
+        // start the window at bestScore - 1 so a tie still gets its exact score
         int score = -alphaBetaScore(next, depth - 1, -SCORE_LIMIT, -(bestScore - 1));
         if (score > bestScore) {
             bestScore = score;
@@ -330,11 +310,11 @@ Move stageFourMove(const Board &board, const string &colour, mt19937 &rng) {
     int depth = (pieces <= ENDGAME_MAX_PIECES) ? ENDGAME_DEPTH : STAGE_FOUR_DEPTH;
 
     vector<Move> bestMoves = alphaBetaBestMoves(board, colour, depth);
-    // no legal moves (checkmate/stalemate), game should end before this
+    // no legal moves, the game should already be over
     if (bestMoves.empty()) {
         return NO_MOVE;
     }
-    // several equally good moves: pick one randomly so games are not all the same
+    // pick randomly between the best moves
     uniform_int_distribution<size_t> pickMove(0, bestMoves.size() - 1);
     return bestMoves[pickMove(rng)];
 }

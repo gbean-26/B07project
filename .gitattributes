@@ -1,2 +1,2 @@
-# shell scripts must keep LF line endings or bash in WSL/Linux fails to run them
+# keep LF line endings in shell scripts so bash can run them
 *.sh text eol=lf

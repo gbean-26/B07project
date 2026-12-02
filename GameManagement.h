@@ -25,7 +25,7 @@ private:
     // handles setup command for custom position
     void handleSetup(const std::string &command);
 
-    // starts game using selected player and position, 0 means human, and 1–4 are computer levels
+    // starts game using selected player and position, 0 means human, and 1-4 are computer levels
     void startGame(int whiteLevel, int blackLevel);
 
     // reads commmand from user

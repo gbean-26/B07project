@@ -7,12 +7,12 @@
 #include <vector>
 using namespace std;
 
-// how many moves level 3 looks ahead: my move + the opponent's reply
+// my move + the opponent's reply
 static const int STAGE_THREE_DEPTH = 2;
 
-// bigger than any material count (all pieces of one side add up to 39)
+// more than all the material on the board
 static const int MATE_SCORE = 1000;
-// smaller than any real score, used as the starting "best so far"
+// lower than any real score
 static const int LOWEST_SCORE = -1000000;
 
 int pieceValue(char type) {
@@ -41,9 +41,7 @@ int materialScore(const Board &board, const string &colour) {
     return score;
 }
 
-// true if colour has at least one legal move.
-// stops at the first legal move it finds, so it is much faster than
-// legalMoves().empty() when moves exist (used at the bottom of the search)
+// faster than legalMoves().empty() because it stops at the first legal move
 bool hasLegalMove(const Board &board, const string &colour) {
     for (int row = 0; row < 8; ++row) {
         for (int col = 0; col < 8; ++col) {
@@ -57,7 +55,7 @@ bool hasLegalMove(const Board &board, const string &colour) {
             targets.insert(targets.end(), captures.begin(), captures.end());
             for (const Position &to : targets) {
                 Move move{from, to, ""};
-                // a pawn reaching the last row is only legal with a promotion piece
+                // promotion needs a piece to be legal
                 if (piece->getType() == 'P' && (to.row == 0 || to.row == 7)) {
                     move.promotionChoice = "Q";
                 }
@@ -70,8 +68,7 @@ bool hasLegalMove(const Board &board, const string &colour) {
     return false;
 }
 
-// score for the side to move when it has no legal moves:
-// checkmate is the worst result (+ depth: a faster mate counts more), stalemate is a draw
+// + depth so a faster mate counts more
 int noMovesScore(const Board &board, const string &me, int depth) {
     return board.isInCheck(me) ? -(MATE_SCORE + depth) : 0;
 }
@@ -79,8 +76,7 @@ int noMovesScore(const Board &board, const string &me, int depth) {
 int dfsScore(const Board &board, int depth) {
     string me = board.whoseTurn();
 
-    // bottom of the search: score the board by material,
-    // unless the game is already over there (checkmate or stalemate)
+    // bottom of the search: count material, unless the game is over
     if (depth == 0) {
         if (!hasLegalMove(board, me)) {
             return noMovesScore(board, me, depth);
@@ -95,11 +91,11 @@ int dfsScore(const Board &board, int depth) {
 
     int best = LOWEST_SCORE;
     for (const Move &move : moves) {
-        Board next{board}; // go down one level: play the move on a copy
+        Board next{board}; // try the move on a copy
         next.updateBoard(move);
-        // a position that is +3 for the opponent is -3 for me (negamax)
+        // the opponent's score is the negative of mine
         best = max(best, -dfsScore(next, depth - 1));
-    } // going back up: the copy is just thrown away
+    }
     return best;
 }
 
@@ -116,8 +112,7 @@ Move dfsBestMove(const Board &board, const string &colour, int depth, mt19937 &r
         int score = -dfsScore(next, depth - 1);
         bool check = next.isInCheck(next.whoseTurn());
 
-        // the score decides, a check only breaks ties:
-        // 2 * score + 1 beats 2 * score, but never beats 2 * (score + 1)
+        // a check only breaks ties between equal scores
         int rank = 2 * score + (check ? 1 : 0);
         if (rank > bestRank) {
             bestRank = rank;
@@ -128,12 +123,12 @@ Move dfsBestMove(const Board &board, const string &colour, int depth, mt19937 &r
         }
     }
 
-    // no legal moves (checkmate/stalemate), game should end before this
+    // no legal moves, the game should already be over
     if (bestMoves.empty()) {
         return Move{{-1, -1}, {-1, -1}, ""};
     }
 
-    // several equally good moves: pick one randomly so games are not all the same
+    // pick randomly between the best moves
     uniform_int_distribution<size_t> pickMove(0, bestMoves.size() - 1);
     return bestMoves[pickMove(rng)];
 }

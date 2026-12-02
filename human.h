@@ -6,12 +6,12 @@
 
 class Human : public Player {
 private:
-    Move pendingMove; // move parsed from the user's "move" command
+    Move pendingMove; // move typed by the user
 
 public:
     explicit Human(const std::string &colour);
 
-    // stores the move GameManagement parsed from input (eg. move e7 e8 Q)
+    // set by GameManagement after it reads the move command
     void setMove(const Move &move);
 
     // returns the move entered by the user
