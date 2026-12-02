@@ -3,7 +3,7 @@
 A text-based chess game written in C++.
 
 - **Due Date 1:** Tuesday, November 17, 2026, 5:00 pm EST
-- **Due Date 2:** Tuesday, December 1, 2026, 5:00 pm EST
+- **Due Date 2:** Tuesday, December 2, 2026, 5:00 pm EST
 
 ## Building and Running
 

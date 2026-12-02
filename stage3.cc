@@ -44,7 +44,7 @@ int materialScore(const Board &board, const string &colour) {
 // true if colour has at least one legal move.
 // stops at the first legal move it finds, so it is much faster than
 // legalMoves().empty() when moves exist (used at the bottom of the search)
-static bool hasLegalMove(const Board &board, const string &colour) {
+bool hasLegalMove(const Board &board, const string &colour) {
     for (int row = 0; row < 8; ++row) {
         for (int col = 0; col < 8; ++col) {
             Position from{row, col};
@@ -72,7 +72,7 @@ static bool hasLegalMove(const Board &board, const string &colour) {
 
 // score for the side to move when it has no legal moves:
 // checkmate is the worst result (+ depth: a faster mate counts more), stalemate is a draw
-static int noMovesScore(const Board &board, const string &me, int depth) {
+int noMovesScore(const Board &board, const string &me, int depth) {
     return board.isInCheck(me) ? -(MATE_SCORE + depth) : 0;
 }
 

@@ -19,7 +19,8 @@ private:
     // level 3: prefers avoiding capture, capturing moves, and checks
     Move levelThreeMove(const Board &board) const;
 
-    // level 4: something more sophisticated (optional)
+    // level 4: opening book, then a deeper search than level 3
+    // (depth 4, alpha-beta, endgame bonus for finishing won endgames)
     Move levelFourMove(const Board &board) const;
 
 public:
